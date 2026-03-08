@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>NBA2K Browser Game</title>
+
+<style>
+
+body{
+margin:0;
+background:#111;
+color:white;
+text-align:center;
+font-family:sans-serif;
+}
+
+canvas{
+background:#d48a2f;
+border:5px solid white;
+display:block;
+margin:auto;
+}
+
+#ui{
+margin:10px;
+font-size:20px;
+}
+
+button{
+padding:10px 20px;
+margin:5px;
+font-size:18px;
+border:none;
+border-radius:8px;
+background:#ff6600;
+color:white;
+}
+
+#meter{
+width:200px;
+height:20px;
+background:#333;
+margin:10px auto;
+position:relative;
+}
+
+#green{
+width:40px;
+height:20px;
+background:lime;
+position:absolute;
+left:80px;
+}
+
+#pointer{
+width:10px;
+height:20px;
+background:red;
+position:absolute;
+left:0;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🏀 NBA2K Mini Game</h1>
+
+<div id="ui">
+Score : <span id="score">0</span> |
+Shot Clock : <span id="clock">24</span>
+</div>
+
+<div id="meter">
+<div id="green"></div>
+<div id="pointer"></div>
+</div>
+
+<canvas id="game" width="400" height="600"></canvas>
+
+<div>
+<button onclick="left()">←</button>
+<button onclick="fake()">FAKE</button>
+<button onclick="shoot()">SHOOT</button>
+<button onclick="right()">→</button>
+<button onclick="drive()">DRIVE</button>
+</div>
+
+<script>
+
+const canvas=document.getElementById("game")
+const ctx=canvas.getContext("2d")
+
+let score=0
+let shotClock=24
+
+let stats={
+three:80,
+dunk:85,
+speed:4
+}
+
+let player={
+x:200,
+y:500
+}
+
+let ball={
+x:210,
+y:480,
+vx:0,
+vy:0,
+shoot:false
+}
+
+let hoop={
+x:150,
+y:120
+}
+
+let defender={
+x:200,
+y:450,
+speed:2
+}
+
+let gravity=0.4
+
+let meter=0
+let dir=1
+
+function left(){
+player.x-=20
+}
+
+function right(){
+player.x+=20
+}
+
+function fake(){
+defender.x+=Math.random()*80-40
+}
+
+function drive(){
+
+player.y-=40
+
+if(Math.abs(player.x-200)<40){
+
+if(stats.dunk>70){
+
+score+=2
+resetBall()
+
+}
+
+}
+
+}
+
+function shoot(){
+
+if(ball.shoot)return
+
+let pointer=document.getElementById("pointer").offsetLeft
+let accuracy=Math.abs(pointer-100)
+
+let power=10-(accuracy/12)
+
+ball.vx=(hoop.x+50-ball.x)/25
+ball.vy=-power
+
+ball.shoot=true
+
+}
+
+function resetBall(){
+
+ball.shoot=false
+player.y=500
+
+}
+
+function update(){
+
+meter+=dir*4
+
+if(meter>190||meter<0){
+dir*=-1
+}
+
+document.getElementById("pointer").style.left=meter+"px"
+
+defender.x+=(player.x-defender.x)*0.02
+
+if(ball.shoot){
+
+ball.vy+=gravity
+ball.x+=ball.vx
+ball.y+=ball.vy
+
+if(
+Math.abs(ball.x-defender.x)<20 &&
+Math.abs(ball.y-defender.y)<20
+){
+
+resetBall()
+
+}
+
+if(
+ball.x>hoop.x &&
+ball.x<hoop.x+100 &&
+ball.y>120 &&
+ball.y<140 &&
+ball.vy>0
+){
+
+let dist=Math.abs(player.x-200)
+
+if(dist>80){
+score+=3
+}else{
+score+=2
+}
+
+document.getElementById("score").innerText=score
+
+resetBall()
+
+}
+
+if(ball.y>600){
+resetBall()
+}
+
+}else{
+
+ball.x=player.x+10
+ball.y=player.y-10
+
+}
+
+}
+
+function draw(){
+
+ctx.clearRect(0,0,400,600)
+
+ctx.strokeStyle="white"
+ctx.lineWidth=3
+
+ctx.beginPath()
+ctx.arc(200,120,120,0,Math.PI)
+ctx.stroke()
+
+ctx.fillStyle="red"
+ctx.fillRect(150,120,100,10)
+
+ctx.fillStyle="blue"
+ctx.fillRect(player.x,player.y,30,50)
+
+ctx.fillStyle="black"
+ctx.fillRect(defender.x,defender.y,30,50)
+
+ctx.beginPath()
+ctx.arc(ball.x,ball.y,10,0,Math.PI*2)
+ctx.fillStyle="orange"
+ctx.fill()
+
+}
+
+function loop(){
+
+update()
+draw()
+
+requestAnimationFrame(loop)
+
+}
+
+loop()
+
+setInterval(()=>{
+
+shotClock--
+
+if(shotClock<=0){
+resetBall()
+shotClock=24
+}
+
+document.getElementById("clock").innerText=shotClock
+
+},1000)
+
+let best=localStorage.getItem("rank")
+
+if(!best||score>best){
+
+localStorage.setItem("rank",score)
+
+}
+
+</script>
+
+</body>
+</html>
